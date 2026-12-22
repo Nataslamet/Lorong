@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon outline: lengkung lorong/terowongan dengan garis jalan di tengah. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:strokeColor="#7CF2C0"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M28,84 L28,52 C28,36 40,26 54,26 C68,26 80,36 80,52 L80,84" />
+    <path
+        android:strokeColor="#E8FFF4"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M41,84 L41,55 C41,45 47,39 54,39 C61,39 67,45 67,55 L67,84" />
+    <path
+        android:strokeColor="#7CF2C0"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,84 L54,74 M54,66 L54,58" />
+</vector>

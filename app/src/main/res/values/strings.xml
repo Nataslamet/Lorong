@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nama aplikasi: ganti di sini saja kalau Nata pilih nama final. -->
+    <string name="app_name">Lorong</string>
+    <string name="shortcut_crash_log_short">Log crash</string>
+    <string name="shortcut_crash_log_long">Lihat log crash Lorong</string>
+</resources>

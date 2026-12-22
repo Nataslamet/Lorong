@@ -1,0 +1,6 @@
+build/
+*.apk
+*.idsig
+lorong-release.keystore
+.keystore-password
+deps/*.aar
