@@ -1,2 +1,7 @@
 # Dependensi terpin SHA-256
 228e169a49c44a7f49474c8eff900201c035f2e1abe16088dfeeaee491544d20  deps/libv2ray.aar
+# Geo data di dalam deps/libv2ray.aar (assets/geoip.dat + assets/geosite.dat),
+# diekstrak ke APK oleh build.sh dan diverifikasi terhadap konstanta di sana.
+# Baris ini komentar supaya loop verifikasi deps.lock tidak mencarinya di disk.
+# geoip.dat   ac3e7bb90566c300e97c7f24028636391726958ee0d566410d7db27310517f68
+# geosite.dat 47af8437698219b249a615e2397a812b7845200a163a24ed866abd6fc264b155

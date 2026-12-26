@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
         android:minSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Untuk auto-start setelah boot (BootReceiver, bila diaktifkan). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Untuk daftar aplikasi di pilihan per-app (Android 11+). -->
     <queries>
         <intent>
@@ -41,7 +43,10 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <activity android:name=".CrashLogActivity" android:exported="true"
+        <!-- exported=false: aplikasi lain tidak bisa membuka layar log
+             crash langsung. Shortcut tekan-lama masuk lewat MainActivity
+             (extra open_crash_log) yang meneruskan ke sini. -->
+        <activity android:name=".CrashLogActivity" android:exported="false"
             android:label="Log crash"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 
@@ -62,5 +67,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="vpn" />
         </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

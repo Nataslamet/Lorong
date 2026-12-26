@@ -5,8 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 PROJECT_DIR="$PWD"
-VERSION_NAME="1.0.2"
-VERSION_CODE=3
+VERSION_NAME="1.3.3"
+VERSION_CODE=9
+# Geo data dari deps/libv2ray.aar untuk routing mode "rule".
+# SHA-256 hasil ekstrak wajib cocok, kalau tidak build gagal.
+GEOIP_SHA256="ac3e7bb90566c300e97c7f24028636391726958ee0d566410d7db27310517f68"
+GEOSITE_SHA256="47af8437698219b249a615e2397a812b7845200a163a24ed866abd6fc264b155"
 APP_NAME="Lorong"
 export JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk17}"
 export PATH="$JAVA_HOME/bin:$PATH"
@@ -30,8 +34,17 @@ mkdir -p build/gen build/classes build/dex build/deps build/res-compiled build/a
 
 echo "== ekstrak libv2ray.aar (arm64 saja) =="
 unzip -q -o deps/libv2ray.aar -d build/deps/libv2ray
-# geoip/geosite .dat tidak disertakan: config v1 tidak memakai aturan geo,
-# hemat ~28 MB. Xray hanya membaca .dat bila config merujuknya.
+# geoip.dat/geosite.dat disertakan (routing mode "rule"); varian
+# geoip-only-cn-private.dat tidak dipakai. Verifikasi SHA-256 hasil
+# ekstrak terhadap konstanta di atas.
+for pair in "geoip.dat $GEOIP_SHA256" "geosite.dat $GEOSITE_SHA256"; do
+  set -- $pair
+  actual=$(sha256sum "build/deps/libv2ray/assets/$1" | cut -d' ' -f1)
+  if [ "$actual" != "$2" ]; then
+    echo "GAGAL: SHA-256 $1 tidak cocok ($actual != $2)" >&2; exit 1
+  fi
+  echo "OK geo $1"
+done
 
 echo "== compile resource =="
 "$BT/aapt2" compile --dir app/src/main/res -o build/res-compiled/app.zip
@@ -63,8 +76,11 @@ echo "== rakit APK =="
 cd build/apk
 unzip -q -o base.apk -d staging
 cp ../dex/classes*.dex staging/
-mkdir -p staging/lib/arm64-v8a
+mkdir -p staging/lib/arm64-v8a staging/assets
 cp ../deps/libv2ray/jni/arm64-v8a/libgojni.so staging/lib/arm64-v8a/
+# Geo data terkompresi Deflate biasa (pass zip -9 di bawah); service
+# mengekstraknya ke files/xray/ hanya saat routing mode "rule".
+cp ../deps/libv2ray/assets/geoip.dat ../deps/libv2ray/assets/geosite.dat staging/assets/
 cd staging
 # resources.arsc WAJIB Stored (tanpa kompresi): terkompresi ditolak
 # Android di targetSdk 34 (INSTALL_PARSE_FAILED_RESOURCES_ARSC_COMPRESSED)
@@ -110,7 +126,7 @@ echo "== verifikasi =="
 grep -q 'extractNativeLibs="true"' app/src/main/AndroidManifest.xml || {
   echo "GAGAL: .so terkompresi tapi extractNativeLibs bukan true" >&2; exit 1; }
 python3 - "$OUT" <<'PYEOF'
-import sys, zipfile
+import os, sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 bad = [i.filename for i in z.infolist()
        if i.filename == "resources.arsc"
@@ -123,6 +139,25 @@ for i in z.infolist():
         method = "Stored" if i.compress_type == zipfile.ZIP_STORED else "Deflate"
         print(f"lib native {i.filename}: {method} {i.file_size} -> {i.compress_size} byte")
 print("Stored OK: resources.arsc tanpa kompresi")
+
+# Laporan ukuran per komponen (ukuran terkompresi di dalam APK).
+infos = {i.filename: i for i in z.infolist()}
+def comp(name):
+    return infos[name].compress_size if name in infos else None
+dex_total = sum(i.compress_size for i in z.infolist()
+                if i.filename.startswith("classes") and i.filename.endswith(".dex"))
+print("== ukuran komponen (terkompresi di APK) ==")
+for label, size in [
+        ("lib/arm64-v8a/libgojni.so", comp("lib/arm64-v8a/libgojni.so")),
+        ("assets/geoip.dat", comp("assets/geoip.dat")),
+        ("assets/geosite.dat", comp("assets/geosite.dat")),
+        ("classes.dex (total)", dex_total)]:
+    if size is None:
+        print(f"GAGAL: {label} tidak ada di APK", file=sys.stderr)
+        sys.exit(1)
+    print(f"{label}: {size} byte ({size / 1048576:.2f} MiB)")
+total = os.path.getsize(sys.argv[1])
+print(f"total APK: {total} byte ({total / 1048576:.2f} MiB)")
 PYEOF
 "$BT/aapt2" dump badging "$OUT" | sed -n "1,12p"
 ls -la "$OUT"

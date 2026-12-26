@@ -1,24 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ikon outline: lengkung lorong/terowongan dengan garis jalan di tengah. -->
+<!-- Logo Lorong pilihan Nata nomor 8: lorong origami lipatan kertas
+     nuansa biru, mulut lorong terang. Flat, bukan liquid glass.
+     Digambar ulang sebagai vektor dari referensi flat nomor 8. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path
-        android:strokeColor="#7CF2C0"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M28,84 L28,52 C28,36 40,26 54,26 C68,26 80,36 80,52 L80,84" />
-    <path
-        android:strokeColor="#E8FFF4"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M41,84 L41,55 C41,45 47,39 54,39 C61,39 67,45 67,55 L67,84" />
-    <path
-        android:strokeColor="#7CF2C0"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="M54,84 L54,74 M54,66 L54,58" />
+    <path android:fillColor="#1D5FA8" android:pathData="M20,88 L20,40 L37,19 L71,19 L88,40 L88,88 Z" />
+    <path android:fillColor="#0E3570" android:pathData="M20,88 L20,40 L37,19 L50,33 L50,88 Z" />
+    <path android:fillColor="#164A8A" android:pathData="M20,88 L50,88 L50,58 L34,70 Z" />
+    <path android:fillColor="#2E7CC4" android:pathData="M37,19 L71,19 L88,40 L67,33 L50,33 Z" />
+    <path android:fillColor="#3E8BD2" android:pathData="M37,19 L71,19 L54,36 Z" />
+    <path android:fillColor="#5E9BD6" android:pathData="M88,40 L88,88 L68,88 L67,33 Z" />
+    <path android:fillColor="#7FB2DE" android:pathData="M88,88 L68,88 L74,64 L88,58 Z" />
+    <path android:fillColor="#A9CCE9" android:pathData="M50,88 L68,88 L68,74 L50,74 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M46,88 L46,53 A13,13 0 0 1 72,53 L72,88 Z" />
+    <path android:fillColor="#DCEBF8" android:pathData="M50,88 L50,56 A9,9 0 0 1 68,56 L68,88 Z" />
+    <path android:fillColor="#B9D6F0" android:pathData="M52,88 L66,88 L62.5,70 L55.5,70 Z" />
 </vector>

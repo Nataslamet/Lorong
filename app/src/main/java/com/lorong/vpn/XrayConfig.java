@@ -11,9 +11,21 @@ import org.json.JSONObject;
 public final class XrayConfig {
     public static final int SOCKS_PORT = 10808;
 
+    /** Opsi routing/DNS/mux. Default = perilaku v1.0.2 (global). */
+    public static final class Options {
+        public String routingMode = "global"; // global / direct / rule
+        public java.util.List<String> dnsServers = null; // null = default
+        public boolean mux = false;
+    }
+
     private XrayConfig() {}
 
     public static String build(String outboundJson) throws Exception {
+        return build(outboundJson, new Options());
+    }
+
+    public static String build(String outboundJson, Options o) throws Exception {
+        if (o == null) o = new Options();
         JSONObject root = new JSONObject();
         root.put("log", new JSONObject().put("loglevel", "warning"));
 
@@ -39,7 +51,13 @@ public final class XrayConfig {
                 .put("auth", "noauth")
                 .put("udp", true)
                 .put("userLevel", 8));
-        socks.put("sniffing", sniffing());
+        // Tanpa sniffing di inbound SOCKS lokal: pemakainya hanya
+        // cek IP + Tes Ping lewat tunnel dari aplikasi sendiri.
+        // Sniffing TLS akan menunggu payload pertama (ClientHello)
+        // sebelum dial, padahal Tes Ping sengaja tidak mengirim
+        // data apa pun sesudah CONNECT — angkanya jadi kegedean
+        // sebesar timeout sniff. Trafik aplikasi lewat TUN tetap
+        // di-sniff seperti sebelumnya.
         inbounds.put(socks);
 
         JSONObject tun = new JSONObject();
@@ -54,7 +72,11 @@ public final class XrayConfig {
         root.put("inbounds", inbounds);
 
         JSONArray outbounds = new JSONArray();
-        outbounds.put(new JSONObject(outboundJson));
+        JSONObject proxy = new JSONObject(outboundJson);
+        JSONObject mux = new JSONObject().put("enabled", o.mux);
+        if (o.mux) mux.put("concurrency", 8);
+        proxy.put("mux", mux);
+        outbounds.put(proxy);
         outbounds.put(new JSONObject()
                 .put("tag", "direct")
                 .put("protocol", "freedom")
@@ -66,20 +88,73 @@ public final class XrayConfig {
                         .put("response", new JSONObject().put("type", "http"))));
         root.put("outbounds", outbounds);
 
-        root.put("routing", new JSONObject()
-                .put("domainStrategy", "AsIs")
-                .put("rules", new JSONArray()));
+        root.put("routing", routing(o.routingMode));
 
         JSONObject dns = new JSONObject();
         dns.put("hosts", new JSONObject());
         JSONArray dnsServers = new JSONArray();
-        dnsServers.put("1.1.1.1");
-        dnsServers.put("8.8.8.8");
+        if (o.dnsServers != null) {
+            for (String s : o.dnsServers) {
+                if (s != null && !s.trim().isEmpty()) dnsServers.put(s.trim());
+            }
+        }
+        if (dnsServers.length() == 0) {
+            dnsServers.put("1.1.1.1");
+            dnsServers.put("8.8.8.8");
+        }
         dns.put("servers", dnsServers);
         dns.put("queryStrategy", "UseIPv4");
         root.put("dns", dns);
 
         return root.toString();
+    }
+
+    private static JSONObject routing(String mode) throws Exception {
+        String m = mode == null ? "global" : mode.trim().toLowerCase();
+        JSONArray rules = new JSONArray();
+        String domainStrategy = "AsIs";
+        switch (m) {
+            case "direct":
+                // Inbound SOCKS lokal (cek IP + Tes Ping lewat tunnel)
+                // tetap lewat proxy, supaya label "lewat tunnel"
+                // jujur walau trafik aplikasi lain direct. Rule ini
+                // harus sebelum rule direct umum di bawahnya.
+                JSONArray socksInbound = new JSONArray();
+                socksInbound.put("socks");
+                rules.put(new JSONObject()
+                        .put("type", "field")
+                        .put("inboundTag", socksInbound)
+                        .put("outboundTag", "proxy"));
+                rules.put(new JSONObject()
+                        .put("type", "field")
+                        .put("network", "tcp,udp")
+                        .put("outboundTag", "direct"));
+                break;
+            case "rule":
+                domainStrategy = "IPIfNonMatch";
+                rules.put(new JSONObject()
+                        .put("type", "field")
+                        .put("domain", new JSONArray().put("geosite:category-ads-all"))
+                        .put("outboundTag", "block"));
+                rules.put(new JSONObject()
+                        .put("type", "field")
+                        .put("ip", new JSONArray().put("geoip:private").put("geoip:id"))
+                        .put("outboundTag", "direct"));
+                // Catatan: kategori "geosite:id" TIDAK ada di geosite.dat
+                // bawaan libv2ray (terverifikasi parse protobuf 2026-12-22:
+                // 1568 kategori, ada CATEGORY-ADS-ALL, tidak ada ID) —
+                // memakainya bikin core gagal start. Domain Indonesia
+                // tertangkap rule geoip:id di atas via IPIfNonMatch.
+                break;
+            case "global":
+            default:
+                // global (dan mode tidak dikenal): semua lewat proxy,
+                // persis v1.0.2.
+                break;
+        }
+        return new JSONObject()
+                .put("domainStrategy", domainStrategy)
+                .put("rules", rules);
     }
 
     private static JSONObject sniffing() throws Exception {

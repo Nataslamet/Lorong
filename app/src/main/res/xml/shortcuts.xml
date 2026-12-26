@@ -9,7 +9,9 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.lorong.vpn"
-            android:targetClass="com.lorong.vpn.CrashLogActivity" />
+            android:targetClass="com.lorong.vpn.MainActivity">
+            <extra android:name="open_crash_log" android:value="true" />
+        </intent>
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>
